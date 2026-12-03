@@ -8,7 +8,6 @@ use DevUtils\conf\Conf;
 use DevUtils\Format;
 use DevUtils\Validator;
 
-require_once 'AutoInstall.php'; // NOSONAR - script procedural de bootstrap, não é carregamento de classe
 require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR . 'autoload.php';
 
 new Conf(); // NOSONAR - o construtor existe pelo efeito colateral: define URL_HOST, URL e PATH_PROJECT
