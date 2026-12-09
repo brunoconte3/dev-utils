@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace DevUtils\DependencyInjection;
 
+use InvalidArgumentException;
+use TypeError;
+
 class Rules
 {
     use TraitRule;
@@ -50,12 +53,17 @@ class Rules
         $arguments = match ($callType) {
             self::CALL_WITHOUT_RULE => [$field, $value, $msgCustomized],
             self::CALL_WITH_DATA => [$val, $field, $value, $msgCustomized, $data],
-            default => [$val, $field, $value, $msgCustomized],
+            self::CALL_WITH_RULE => [$val, $field, $value, $msgCustomized],
         };
 
         /** @var callable $call */
         $call = [$this, $method];
-        call_user_func_array($call, $arguments);
+
+        try {
+            call_user_func_array($call, $arguments);
+        } catch (InvalidArgumentException | TypeError) {
+            $this->setError($field, $msgCustomized, "O campo $field contém um valor de tipo inválido!");
+        }
     }
 
     protected function validateHandleErrorsInArray(array $errorList = [], string $field = ''): void
@@ -123,7 +131,7 @@ class Rules
     }
 
     /**
-     * @return array<string, array{0: string, 1: string}>
+     * @return array<string, array{0: string, 1: Rules::CALL_*}>
      */
     private static function ruleDefinitions(): array
     {

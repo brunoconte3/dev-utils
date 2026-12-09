@@ -11,6 +11,7 @@ final class ValidateCpfTest extends TestCase
 {
     private const CPF_VALID_RAW = '11144477735';
     private const CPF_ROOT = '123456789';
+    private const CPF_ROOT_LEADING_ZEROS = '001002003';
 
     private static function calculateVerificationDigits(string $cpfRoot): array
     {
@@ -257,14 +258,14 @@ final class ValidateCpfTest extends TestCase
 
     public function testCpfStartingWithZero(): void
     {
-        $cpfRoot = '001002003';
+        $cpfRoot = self::CPF_ROOT_LEADING_ZEROS;
         $rawCpf = self::generateRawCpf($cpfRoot);
         self::assertTrue(ValidateCpf::validateCpf($rawCpf));
     }
 
     public function testShortInputIsPaddedWithLeadingZeros(): void
     {
-        foreach (['001002003', '012345678', '000000012'] as $cpfRoot) {
+        foreach ([self::CPF_ROOT_LEADING_ZEROS, '012345678', '000000012'] as $cpfRoot) {
             $rawCpf = self::generateRawCpf($cpfRoot);
             $withoutLeadingZeros = ltrim($rawCpf, '0');
 
@@ -278,7 +279,7 @@ final class ValidateCpfTest extends TestCase
 
     public function testShortInputWithMaskIsPaddedWithLeadingZeros(): void
     {
-        $rawCpf = self::generateRawCpf('001002003');
+        $rawCpf = self::generateRawCpf(self::CPF_ROOT_LEADING_ZEROS);
         $maskedCpf = self::formatCpfWithMask($rawCpf);
         $maskedWithoutLeadingZeros = ltrim($maskedCpf, '0');
 
@@ -287,7 +288,7 @@ final class ValidateCpfTest extends TestCase
 
     public function testShortInputWithWrongDigitsIsRejectedAfterPadding(): void
     {
-        $rawCpf = self::generateRawCpf('001002003');
+        $rawCpf = self::generateRawCpf(self::CPF_ROOT_LEADING_ZEROS);
         $tampered = ltrim(substr($rawCpf, 0, 10) . ((int) $rawCpf[10] ^ 1), '0');
 
         self::assertFalse(ValidateCpf::validateCpf($tampered));

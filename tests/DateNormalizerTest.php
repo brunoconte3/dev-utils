@@ -10,15 +10,17 @@ use PHPUnit\Framework\TestCase;
 
 class DateNormalizerTest extends TestCase
 {
+    private const ISO_DATE = '2020-10-31';
+
     /**
      * @return array<string, array{0: string, 1: string}>
      */
     public static function convertibleDateProvider(): array
     {
         return [
-            'american iso' => ['2020-10-31', '2020-10-31'],
-            'american slash' => ['10/31/2020', '2020-10-31'],
-            'brazilian' => ['31/10/2020', '2020-10-31'],
+            'american iso' => [self::ISO_DATE, self::ISO_DATE],
+            'american slash' => ['10/31/2020', self::ISO_DATE],
+            'brazilian' => ['31/10/2020', self::ISO_DATE],
             'brazilian preferred when ambiguous' => ['05/06/2024', '2024-06-05'],
             'brazilian single digit parts' => ['1/1/2020', '2020-1-1'],
             'leap day' => ['29/02/2020', '2020-02-29'],

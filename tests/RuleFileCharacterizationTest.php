@@ -13,6 +13,7 @@ class RuleFileCharacterizationTest extends TestCase
 {
     private const FIELD = 'upload';
     private const MIME_PNG = 'image/png';
+    private const MIN_WIDTH_RULE = 'minWidth:100';
     private const MIME_TEXT = 'text/plain';
     private const NOT_IMAGE_MESSAGE = 'Para validar minWidth, maxWidth, minHeight e maxHeight '
         . 'o arquivo precisa ser uma imagem!';
@@ -133,7 +134,7 @@ class RuleFileCharacterizationTest extends TestCase
             'maxHeight' => ['maxHeight:100'],
             'maxWidth' => ['maxWidth:100'],
             'minHeight' => ['minHeight:100'],
-            'minWidth' => ['minWidth:100'],
+            'minWidth' => [self::MIN_WIDTH_RULE],
         ];
     }
 
@@ -161,7 +162,7 @@ class RuleFileCharacterizationTest extends TestCase
     {
         $_FILES[self::FIELD] = ['type' => self::MIME_TEXT];
 
-        $errors = $this->validate([self::FIELD => $this->imageFile()], [self::FIELD => 'minWidth:100']);
+        $errors = $this->validate([self::FIELD => $this->imageFile()], [self::FIELD => self::MIN_WIDTH_RULE]);
 
         self::assertSame([self::FIELD => [self::NOT_IMAGE_MESSAGE]], $errors);
     }
@@ -171,7 +172,7 @@ class RuleFileCharacterizationTest extends TestCase
     {
         $_FILES[self::FIELD] = ['type' => [self::MIME_PNG, self::MIME_TEXT]];
 
-        $errors = $this->validate([self::FIELD => $this->imageFile()], [self::FIELD => 'minWidth:100']);
+        $errors = $this->validate([self::FIELD => $this->imageFile()], [self::FIELD => self::MIN_WIDTH_RULE]);
 
         self::assertSame([self::FIELD => [self::NOT_IMAGE_MESSAGE]], $errors);
     }
@@ -207,7 +208,9 @@ class RuleFileCharacterizationTest extends TestCase
     {
         $_FILES[self::FIELD] = ['type' => self::MIME_PNG];
 
-        self::assertSame([], $this->validate([self::FIELD => $this->imageFile()], [self::FIELD => 'minWidth:100']));
+        $errors = $this->validate([self::FIELD => $this->imageFile()], [self::FIELD => self::MIN_WIDTH_RULE]);
+
+        self::assertSame([], $errors);
     }
 
     public static function invalidDimensionParameterProvider(): array

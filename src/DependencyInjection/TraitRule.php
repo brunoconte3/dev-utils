@@ -7,7 +7,7 @@ namespace DevUtils\DependencyInjection;
 trait TraitRule
 {
     /**
-     * @return array<string, array{0: string, 1: string}>
+     * @return array<string, array{0: string, 1: Rules::CALL_*}>
      */
     private static function ruleDefinitionsAtoL(): array
     {
@@ -41,7 +41,7 @@ trait TraitRule
     }
 
     /**
-     * @return array<string, array{0: string, 1: string}>
+     * @return array<string, array{0: string, 1: Rules::CALL_*}>
      */
     private static function ruleDefinitionsMtoN(): array
     {
@@ -71,7 +71,7 @@ trait TraitRule
     }
 
     /**
-     * @return array<string, array{0: string, 1: string}>
+     * @return array<string, array{0: string, 1: Rules::CALL_*}>
      */
     private static function ruleDefinitionsOtoZ(): array
     {
