@@ -222,6 +222,7 @@ Complete list of available validators in the library. Use them in your validatio
 | alphaNum          | Alphanumeric characters             |
 | alphaNumNoSpecial | Letters without accents + numbers   |
 | lower             | No uppercase letters (digits ok)    |
+| noInjection       | Rejects SQL/Oracle injection text   |
 | notSpace          | Check if contains spaces            |
 | regex             | Custom regex, e.g. regex:/^[0-9]+$/ |
 | upper             | No lowercase letters (digits ok)    |
@@ -369,6 +370,39 @@ $rules = [
     'time'  => '{"regex":"/^[0-9]{2}:[0-9]{2}$/","message":"Use HH:MM"}',
 ];
 ```
+
+### Using the noInjection validator
+
+`noInjection` rejects text with SQL/Oracle injection patterns. It takes no value and can be combined with any other rule. Put `max` in the same rule to keep the input short.
+
+```php
+$rules = [
+    'name' => 'required|max:100|noInjection',
+    'note' => 'optional|max:150|noInjection, Invalid note!',
+];
+```
+
+| Input                          | Result   |
+| ------------------------------ | -------- |
+| `x' OR '1'='1`                 | rejected |
+| `admin'--`                     | rejected |
+| `1 UNION SELECT 1 FROM dual`   | rejected |
+| `1<x' OR 1=1 --`               | rejected |
+| `João D'Ávila`                 | accepted |
+| `Rua XV -- casa dos fundos`    | accepted |
+| `Loja 'Bom Preço'; filial 2`   | accepted |
+
+The default message is `O campo {field} contém conteúdo potencialmente malicioso!`.
+
+Before the rules run, the validator removes HTML tags from the values, and everything after an unclosed `<` is lost. Since the application usually goes on with the original value, `noInjection` checks both the sanitized value and the original one. The other rules only see the sanitized value.
+
+The same check is available as a method:
+
+```php
+DevUtils\ValidateInjection::hasInjection("x' OR 1=1"); // ==> true
+```
+
+**Limits:** this is an extra layer and does not replace bind variables. URL-encoded text (`%27`), HTML entities (`&#39;`) and MySQL-only syntax (`&&`, `#`) are not decoded or detected. Text that is itself a SQL command, such as a query pasted in a support note, is rejected.
 
 ### Using the equals validator
 
