@@ -60,6 +60,7 @@ trait TraitRule
             'minUploadSize' => ['validateFileMinUploadSize', Rules::CALL_WITH_RULE],
             'minWidth' => ['validateMinWidth', Rules::CALL_WITH_RULE],
             'minWords' => ['validateMinimumWords', Rules::CALL_WITH_RULE],
+            'noInjection' => ['validateNoInjection', Rules::CALL_WITHOUT_RULE],
             'notSpace' => ['validateSpace', Rules::CALL_WITHOUT_RULE],
             'noWeekend' => ['validateWeekend', Rules::CALL_WITHOUT_RULE],
             'numeric' => ['validateNumeric', Rules::CALL_WITHOUT_RULE],

@@ -52,6 +52,7 @@ class RuleMapCharacterizationTest extends TestCase
             'minUploadSize' => 'validateFileMinUploadSize',
             'minWidth' => 'validateMinWidth',
             'minWords' => 'validateMinimumWords',
+            'noInjection' => 'validateNoInjection',
             'notSpace' => 'validateSpace',
             'noWeekend' => 'validateWeekend',
             'numeric' => 'validateNumeric',

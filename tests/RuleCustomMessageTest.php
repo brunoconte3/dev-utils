@@ -48,6 +48,7 @@ class RuleCustomMessageTest extends TestCase
             'maxWords' => ['maxWords:1', 'a b'],
             'min' => ['min:5', 'abc'],
             'minWords' => ['minWords:3', 'a b'],
+            'noInjection' => ['noInjection', "x' OR 1=1"],
             'numMax above' => ['numMax:5', '10'],
             'numMax negative' => ['numMax:5', '-1'],
             'numMin below' => ['numMin:5', '1'],

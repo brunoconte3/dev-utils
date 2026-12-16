@@ -20,6 +20,7 @@ class Validator extends Rules
 
     public function set(array $data, array $rules): bool
     {
+        $rawData = $data;
         $data = (array) json_decode((string) $this->levelSubLevelsArrayReturnJson($data), true);
 
         if (empty($data)) {
@@ -27,13 +28,17 @@ class Validator extends Rules
             return false;
         }
 
-        if ($this->isNumericArrayOfArrays($data)) {
+        $isList = $this->isNumericArrayOfArrays($data);
+
+        if ($isList) {
             foreach ($data as $val) {
                 $this->validateSubLevelData((array) $val, $rules);
             }
         } else {
             $this->validateSubLevelData($data, $rules);
         }
+
+        $this->validateRawInjection($rawData, $rules, $isList);
 
         return true;
     }

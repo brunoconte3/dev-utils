@@ -16,10 +16,12 @@ class Rules
     use TraitRuleInteger;
     use TraitRuleField;
     use TraitRuleFile;
+    use TraitRuleSecurity;
     use TraitRuleString;
 
     protected array $errors = [];
     public const RULES_WITHOUT_FUNCS = ['convert'];
+    public const string RULE_NO_INJECTION = 'noInjection';
     public const string RULE_REQUIRED_IF = 'requiredIf';
     private const string CALL_WITHOUT_RULE = 'withoutRule';
     private const string CALL_WITH_RULE = 'withRule';
