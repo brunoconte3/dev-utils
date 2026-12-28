@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace DevUtils;
 
+use DevUtils\DependencyInjection\TraitUploadStructure;
+
 class ValidateFile
 {
+    use TraitUploadStructure;
+
     private const PHP_FILE_ERRORS = [
         UPLOAD_ERR_CANT_WRITE => 'Falha ao gravar arquivo no disco!',
         UPLOAD_ERR_EXTENSION => 'Uma extensão PHP interrompeu o upload do arquivo!',
@@ -31,16 +35,14 @@ class ValidateFile
 
     private static function validateFileCount(array $file): int
     {
-        if (empty($file) || !isset($file['name'])) {
+        if (!isset($file['name'])) {
             return 0;
         }
 
-        if (is_array($file['name'])) {
-            $count = count($file['name']);
-            return $count === 1 && empty($file['name'][0]) ? 0 : $count;
-        }
-
-        return is_string($file['name']) && !empty($file['name']) ? 1 : 0;
+        return count(array_filter(
+            self::leafValues($file['name']),
+            fn(mixed $name): bool => $name !== '' && $name !== null,
+        ));
     }
 
     private static function validateFileSize(
@@ -57,6 +59,11 @@ class ValidateFile
         }
 
         self::validateFileTransformSingleToMultiple($file);
+        $structureError = self::invalidNameStructure($file, $message);
+        if ($structureError !== []) {
+            return $structureError;
+        }
+
         if (!isset($file['size']) || !is_array($file['size'])) {
             return $arrayFileError;
         }
@@ -67,7 +74,7 @@ class ValidateFile
             }
 
             $fileName = is_array($file['name']) && isset($file['name'][$key])
-                ? (string) $file['name'][$key] : 'arquivo';
+                ? strip_tags((string) $file['name'][$key]) : 'arquivo';
             $defaultMsg = "O arquivo {$fileName} deve conter, no {$type} {$rule} bytes!";
             $msg = $message ?: $defaultMsg;
             $arrayFileError[] = $msg;
@@ -121,6 +128,11 @@ class ValidateFile
         }
 
         self::validateFileTransformSingleToMultiple($file);
+        $structureError = self::invalidNameStructure($file, $message);
+        if ($structureError !== []) {
+            return $structureError;
+        }
+
         if (!isset($file['tmp_name']) || !is_array($file['tmp_name'])) {
             return $arrayFileError;
         }
@@ -152,7 +164,7 @@ class ValidateFile
         }
 
         $fileName = is_array($file['name']) && isset($file['name'][$key]) ? $file['name'][$key] : '';
-        $nameFile = $fileName ? '[' . (string) $fileName . '] - ' : '';
+        $nameFile = $fileName ? '[' . strip_tags((string) $fileName) . '] - ' : '';
 
         return $message ? $nameFile . $message : $nameFile . self::PHP_FILE_ERRORS[$codeError];
     }
@@ -258,7 +270,8 @@ class ValidateFile
     {
         $ext = explode('.', $fileName);
         $extension = strtolower(end($ext));
-        $messageMimeType = $message ?: "O arquivo {$fileName}, contém uma extensão inválida!";
+        $displayName = strip_tags($fileName);
+        $messageMimeType = $message ?: "O arquivo {$displayName}, contém uma extensão inválida!";
 
         if (is_string($rule) && $extension !== strtolower($rule)) {
             return $messageMimeType;
@@ -285,6 +298,11 @@ class ValidateFile
             $rule = array_map(fn($v) => is_string($v) ? trim($v) : $v, $rule);
         } else {
             $rule = trim($rule);
+        }
+
+        $structureError = self::invalidNameStructure($file, $message);
+        if ($structureError !== []) {
+            return $structureError;
         }
 
         if (!isset($file['name']) || !is_array($file['name'])) {
@@ -315,16 +333,12 @@ class ValidateFile
     ): array {
         $message = $message ?: "O campo {$field} é obrigatório!";
 
-        $hasNoFileError = (
-            !empty($file) &&
-            isset($file['error']) &&
-            (
-                (is_array($file['error']) && isset($file['error'][0]) && $file['error'][0] === UPLOAD_ERR_NO_FILE) ||
-                (!is_array($file['error']) && $file['error'] === UPLOAD_ERR_NO_FILE)
-            )
-        );
+        $errorCodes = self::leafValues($file['error'] ?? []);
+        $nothingSent = $errorCodes !== []
+            && array_filter($errorCodes, fn(mixed $code): bool => $code !== UPLOAD_ERR_NO_FILE) === [];
+        $firstSlotEmpty = is_array($file['error'] ?? null) && ($file['error'][0] ?? null) === UPLOAD_ERR_NO_FILE;
 
-        return $hasNoFileError ? [$message] : [];
+        return $nothingSent || $firstSlotEmpty ? [$message] : [];
     }
 
     public static function validateMaximumFileNumbers(

@@ -26,6 +26,8 @@ class Rules
     private const string CALL_WITHOUT_RULE = 'withoutRule';
     private const string CALL_WITH_RULE = 'withRule';
     private const string CALL_WITH_DATA = 'withData';
+    private const array UPLOAD_REQUIRED_KEYS = ['name', 'type', 'tmp_name', 'error', 'size'];
+    private const array UPLOAD_KEYS = ['name', 'full_path', 'type', 'tmp_name', 'error', 'size'];
 
     protected function setError(string|int $field, ?string $message, string $defaultMessage): string
     {
@@ -66,6 +68,40 @@ class Rules
         } catch (InvalidArgumentException | TypeError) {
             $this->setError($field, $msgCustomized, "O campo $field contém um valor de tipo inválido!");
         }
+    }
+
+    private function isUploadEntry(array $value): bool
+    {
+        foreach (self::UPLOAD_REQUIRED_KEYS as $key) {
+            if (!array_key_exists($key, $value)) {
+                return false;
+            }
+        }
+
+        return is_int($value['error']) || is_array($value['error']);
+    }
+
+    private function keepUploadValue(mixed $value): mixed
+    {
+        if (is_array($value)) {
+            return array_map($this->keepUploadValue(...), $value);
+        }
+
+        if (!is_string($value) || mb_check_encoding($value, 'UTF-8')) {
+            return $value;
+        }
+
+        return mb_convert_encoding($value, 'UTF-8', 'ISO-8859-1');
+    }
+
+    private function decodeJsonString(mixed $value): mixed
+    {
+        if (!is_string($value) || empty($value)) {
+            return $value;
+        }
+        $decoded = json_decode($value, true);
+
+        return is_array($decoded) && json_last_error() === JSON_ERROR_NONE ? $decoded : $value;
     }
 
     protected function validateHandleErrorsInArray(array $errorList = [], string $field = ''): void
@@ -192,14 +228,14 @@ class Rules
     {
         //funcao recurssiva para tratar array e retornar json valido
         //essa função serve para validar dados com json_encode múltiplos, e indices quebrados na estrutura
+        $isUpload = $this->isUploadEntry($data);
         foreach ($data as $key => $val) {
-            $key = $this->prepareCharset((string) $key, 'UTF-8');
-            if (is_string($val) && !empty($val)) {
-                $arr = json_decode($val, true);
-                if (is_array($arr) && (json_last_error() === JSON_ERROR_NONE)) {
-                    $val = $arr;
-                }
+            if ($isUpload && in_array($key, self::UPLOAD_KEYS, true)) {
+                $data[$key] = $this->keepUploadValue($val);
+                continue;
             }
+            $key = $this->prepareCharset((string) $key, 'UTF-8');
+            $val = $this->decodeJsonString($val);
             if (is_array($val)) {
                 $data[$key] = $this->levelSubLevelsArrayReturnJson($val, true);
             } elseif (is_string($val)) {
@@ -223,7 +259,11 @@ class Rules
     protected function preProcess(mixed $value): mixed
     {
         if (is_array($value)) {
+            $isUpload = $this->isUploadEntry($value);
             foreach ($value as $key => $item) {
+                if ($isUpload && in_array($key, self::UPLOAD_KEYS, true)) {
+                    continue;
+                }
                 $value[$key] = $this->preProcess($item);
             }
             return $value;
