@@ -179,10 +179,11 @@ class RuleFileCharacterizationTest extends TestCase
 
     public function testFileRulesSeeTheNameOfNestedAndMultipleUploads(): void
     {
-        $multiple = array_map(static fn(mixed $value): array => [$value, $value], $this->sentFile(self::DISGUISED_NAME));
+        $single = $this->sentFile(self::DISGUISED_NAME);
+        $multiple = array_map(static fn(mixed $value): array => [$value, $value], $single);
 
         $errors = $this->validate(
-            ['user' => ['avatar' => $this->sentFile(self::DISGUISED_NAME)], 'list' => $multiple],
+            ['user' => ['avatar' => $single], 'list' => $multiple],
             ['user' => ['avatar' => self::MIME_TYPE_JPG_RULE], 'list' => self::MIME_TYPE_JPG_RULE],
         );
 

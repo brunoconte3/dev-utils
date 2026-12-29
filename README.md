@@ -926,7 +926,13 @@ right scheme in development and in production. `https` is generated for `'on'`, 
 // Real use: a password reset link that works on http locally and https in production
 use DevUtils\conf\Conf;
 
-$link = Utility::buildUrl(Conf::host(), '/reset/' . $token, $_SERVER['HTTPS'] ?? null);
+$host = Conf::host(['meusite.com.br', 'localhost']);
+
+if ($host === '') {
+    exit('Domínio não permitido');
+}
+
+$link = Utility::buildUrl($host, '/reset/' . $token, $_SERVER['HTTPS'] ?? null);
 
 // dev  ==> http://localhost/reset/9f3a...
 // prod ==> https://meusite.com.br/reset/9f3a...
@@ -934,8 +940,11 @@ $link = Utility::buildUrl(Conf::host(), '/reset/' . $token, $_SERVER['HTTPS'] ??
 mail($email, 'Recuperação de senha', "Acesse: {$link}");
 ```
 
-`Conf::host()` already returns the current sanitized domain, so the two pair naturally and you
-never repeat the domain in your code.
+The `Host` header is chosen by the client. **Always pass the list of your domains** to
+`Conf::host()` (or `new Conf([...])`) before using the value in a link, e-mail or redirect:
+it returns an empty string for any other host. Entries are compared ignoring case and must
+include the port when it is not the default one (`localhost:8080`). Without a list, `host()`
+only rejects malformed values.
 
 ### captureClientIp - visitor IP address
 

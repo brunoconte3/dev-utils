@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace DevUtils\Test;
 
 use DevUtils\conf\Conf;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 class ConfTest extends TestCase
 {
+    private const ALLOWED_HOST = 'dev-utils.local';
+    private const HOST_WITH_PORT = 'dev-utils.local:8080';
+
     private mixed $httpHost = null;
     private mixed $requestUri = null;
 
@@ -34,9 +39,9 @@ class ConfTest extends TestCase
 
     public function testHostReturnsHttpHostWithPort(): void
     {
-        $_SERVER['HTTP_HOST'] = 'dev-utils.local:8080';
+        $_SERVER['HTTP_HOST'] = self::HOST_WITH_PORT;
 
-        self::assertSame('dev-utils.local:8080', Conf::host());
+        self::assertSame(self::HOST_WITH_PORT, Conf::host());
     }
 
     public function testHostRemovesCharactersInvalidInUrl(): void
@@ -58,6 +63,69 @@ class ConfTest extends TestCase
         $_SERVER['HTTP_HOST'] = ['dev-utils.local'];
 
         self::assertSame('', Conf::host());
+    }
+
+    public static function malformedHostProvider(): array
+    {
+        return [
+            'credentials' => ['user@evil.example'],
+            'fragment' => ['evil.example#'],
+            'path' => ['evil.example/reset'],
+            'port that is not a number' => ['dev-utils.local:abc'],
+            'query' => ['evil.example?x=1'],
+        ];
+    }
+
+    #[DataProvider('malformedHostProvider')]
+    public function testHostRejectsMalformedValues(string $header): void
+    {
+        $_SERVER['HTTP_HOST'] = $header;
+
+        self::assertSame('', Conf::host());
+    }
+
+    public function testHostAcceptsBracketedIpv6(): void
+    {
+        $_SERVER['HTTP_HOST'] = '[::1]:8080';
+
+        self::assertSame('[::1]:8080', Conf::host());
+    }
+
+    public function testHostReturnsListedHostIgnoringCase(): void
+    {
+        $_SERVER['HTTP_HOST'] = 'Dev-Utils.Local';
+
+        self::assertSame('Dev-Utils.Local', Conf::host([self::ALLOWED_HOST]));
+    }
+
+    public static function unlistedHostProvider(): array
+    {
+        return [
+            'another domain' => ['evil.example'],
+            'listed domain as prefix' => ['dev-utils.local.evil.example'],
+            'listed domain with another port' => [self::HOST_WITH_PORT],
+        ];
+    }
+
+    #[DataProvider('unlistedHostProvider')]
+    public function testHostReturnsEmptyStringForUnlistedHost(string $header): void
+    {
+        $_SERVER['HTTP_HOST'] = $header;
+
+        self::assertSame('', Conf::host([self::ALLOWED_HOST]));
+    }
+
+    #[RunInSeparateProcess]
+    public function testConstructorLeavesUrlEmptyForUnlistedHost(): void
+    {
+        $_SERVER['HTTP_HOST'] = 'evil.example';
+        $_SERVER['REQUEST_URI'] = '//evil.example/status';
+
+        $conf = new Conf([self::ALLOWED_HOST]);
+
+        self::assertInstanceOf(Conf::class, $conf);
+        self::assertSame('', URL_HOST);
+        self::assertSame('', URL);
     }
 
     public function testRequestUriKeepsPathAndQueryString(): void

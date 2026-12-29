@@ -6,12 +6,15 @@ namespace DevUtils\conf;
 
 final class Conf
 {
-    public function __construct()
+    private const HOST_PATTERN = '/^(\[[0-9a-fA-F:.]+\]|[a-zA-Z0-9._-]+)(:\d{1,5})?$/D';
+
+    public function __construct(array $allowedHosts = [])
     {
-        $host = self::host();
+        $host = self::host($allowedHosts);
+        $isRejected = $host === '' && $allowedHosts !== [];
 
         self::defineOnce('URL_HOST', $host);
-        self::defineOnce('URL', $host . self::requestUri());
+        self::defineOnce('URL', $isRejected ? '' : $host . self::requestUri());
         self::defineOnce('PATH_PROJECT', self::pathProject());
     }
 
@@ -29,9 +32,25 @@ final class Conf
         define($name, $value);
     }
 
-    public static function host(): string
+    private static function isAllowedHost(string $host, array $allowedHosts): bool
     {
-        return self::sanitizeUrl($_SERVER['HTTP_HOST'] ?? null);
+        foreach ($allowedHosts as $allowedHost) {
+            if (is_string($allowedHost) && strcasecmp($allowedHost, $host) === 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static function host(array $allowedHosts = []): string
+    {
+        $host = self::sanitizeUrl($_SERVER['HTTP_HOST'] ?? null);
+        if (preg_match(self::HOST_PATTERN, $host) !== 1) {
+            return '';
+        }
+
+        return $allowedHosts === [] || self::isAllowedHost($host, $allowedHosts) ? $host : '';
     }
 
     public static function requestUri(): string
